@@ -12,6 +12,17 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 9.3.1
+      - name: Fix audio
+        run: |
+          D=app/src/main/java/com/example
+          S=$D/data/local/SeedCitiesAndSettings.kt
+          C=https://cdn.islamic.network/quran/audio-surah/128
+          for p in alafasy:8/afs abdurrahmaansudais:11/sds husary:13/husr mahermuaiqly:12/maher minshawi:10/minsh abdulbasitmurattal:7/basit; do
+            v=${p#*:}
+            sed -i "s#$C/ar.${p%%:*}/#https://server${v%/*}.mp3quran.net/${v#*/}/#" $S
+          done
+          sed -i 's#${surah.number}.mp3#${surah.number.toString().padStart(3, '\''0'\'')}.mp3#' $D/ui/viewmodel/MainViewModel.kt
+          sed -i '/val url =/s#$surahNumber.mp3#${surahNumber.toString().padStart(3, '\''0'\'')}.mp3#' $D/data/repository/TaimRepository.kt
       - run: test -f debug.keystore || keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug"
       - run: gradle :app:assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
