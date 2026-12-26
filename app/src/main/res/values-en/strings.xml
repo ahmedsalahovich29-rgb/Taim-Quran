@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Taim Quran</string>
+    <string name="app_tagline">Enrich your day with prayer, dhikr, and Quran</string>
+    <string name="widget_description">Shows next prayer time and countdown</string>
+    <string name="notification_channel_adhan">Adhan Alerts</string>
+    <string name="notification_channel_reminders">Worship &amp; Adhkar Reminders</string>
+    <string name="notification_channel_persistent">Next Prayer Banner</string>
+    <string name="tanzil_attribution">Quran text source: Tanzil Project (tanzil.net) under the Tanzil Text License, unmodified.</string>
+    <string name="aladhan_attribution">Prayer times source: AlAdhan API with local astronomical fallback for offline use.</string>
+    <string name="privacy_policy_summary">Taim Quran respects your privacy. Your location is used only with your permission to calculate prayer times, Qibla direction, and nearby mosques, and is never sold or shared with third parties. You can erase all local data at any time in Settings.</string>
+</resources>

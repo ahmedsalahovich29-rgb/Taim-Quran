@@ -1,0 +1,6 @@
+{
+  "name": "Taim Quran - تيم قرآن",
+  "description": "موسوعة إسلامية متكاملة: مواقيت الصلاة، الأذان، القرآن الكريم، الأذكار، المسبحة، القبلة، التقويم الهجري، رمضان، الأحاديث، أسماء الله الحسنى، الزكاة، والمساجد القريبة.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

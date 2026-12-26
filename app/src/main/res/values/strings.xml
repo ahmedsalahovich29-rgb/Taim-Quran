@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">تيم قرآن</string>
+    <string name="app_tagline">تيم يومك بصلاتك وذكرك وقرآنك</string>
+    <string name="widget_description">يعرض موعد الصلاة القادمة والوقت المتبقي</string>
+    <string name="notification_channel_adhan">تنبيهات الأذان</string>
+    <string name="notification_channel_reminders">تذكيرات العبادات والأذكار</string>
+    <string name="notification_channel_persistent">شريط الصلاة القادمة</string>
+    <string name="tanzil_attribution">مصدر النص القرآني: مشروع تنزيل (tanzil.net) وفق رخصة النص المعتمدة، دون أي تعديل.</string>
+    <string name="aladhan_attribution">مصدر المواقيت: AlAdhan API مع حساب فلكي محلي احتياطي للعمل دون إنترنت.</string>
+    <string name="privacy_policy_summary">تيم قرآن يحترم خصوصيتك بالكامل. يتم استخدام موقعك الجغرافي فقط بموافقتك لحساب مواقيت الصلاة واتجاه القبلة والعثور على المساجد القريبة، ولا يتم بيع أو مشاركة بياناتك مع أي جهة خارجية. يمكنك حذف جميع بياناتك المحلية في أي وقت من الإعدادات.</string>
+</resources>
