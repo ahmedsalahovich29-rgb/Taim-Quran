@@ -200,6 +200,37 @@ jobs:
           edit(m, '<application', '<uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />\n    <application')
           edit(m, '</application>', '<activity android:name=".AdhanVideoActivity" android:exported="false" android:showWhenLocked="true" android:turnScreenOn="true" android:excludeFromRecents="true" android:taskAffinity="" android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />\n</application>')
           PY
+      - name: Fix video sound
+        run: |
+          python3 - <<'PY'
+          p = 'app/src/main/java/com/example/AdhanVideoActivity.kt'
+          s = open(p, encoding='utf-8').read()
+          play = '''setContentView(root)
+                  (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).cancel(intent.getIntExtra("id", 0))
+                  val app = applicationContext as TaimQuranApp
+                  val muezzin = kotlinx.coroutines.runBlocking { app.repository.preferences.state.first().selectedMuezzinId }
+                  val res = when (muezzin) {
+                      "madinah" -> R.raw.adhan_madinah
+                      "alafasy" -> R.raw.adhan_alafasy
+                      "egypt" -> R.raw.adhan_egypt
+                      "aqsa" -> R.raw.adhan_aqsa
+                      else -> R.raw.adhan_makkah
+                  }
+                  val attrs = android.media.AudioAttributes.Builder()
+                      .setUsage(android.media.AudioAttributes.USAGE_ALARM).build()
+                  sound = android.media.MediaPlayer.create(this, res, attrs, 0)
+                  sound?.setOnCompletionListener { finish() }
+                  sound?.start()'''
+          for old, new in [
+              ('import android.app.Activity\n', 'import android.app.Activity\nimport kotlinx.coroutines.flow.first\n'),
+              ('private var video: VideoView? = null', 'private var video: VideoView? = null\n    private var sound: android.media.MediaPlayer? = null'),
+              ('setContentView(root)', play),
+              ('super.onDestroy()', 'sound?.release()\n        sound = null\n        super.onDestroy()'),
+          ]:
+              assert old in s, old
+              s = s.replace(old, new, 1)
+          open(p, 'w', encoding='utf-8').write(s)
+          PY
       - run: test -f debug.keystore || keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug"
       - run: gradle :app:assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
