@@ -23,6 +23,12 @@ jobs:
           done
           sed -i 's#${surah.number}.mp3#${surah.number.toString().padStart(3, '\''0'\'')}.mp3#' $D/ui/viewmodel/MainViewModel.kt
           sed -i '/val url =/s#$surahNumber.mp3#${surahNumber.toString().padStart(3, '\''0'\'')}.mp3#' $D/data/repository/TaimRepository.kt
+      - name: Add reminder
+        run: |
+          D=app/src/main/java/com/example
+          perl -0pi -e 's/(\n\s+item \{\n\s+Text\(if \(isAr\) "المفضلة)/\n            item { ZikrReminderCard() }$1/' $D/ui/screens/SettingsAndMoreScreens.kt
+          sed -i '/audioPlayer = AudioPlayerManager(this)/a com.example.ui.screens.ZikrReminder.ensure(this)' $D/TaimQuranApp.kt
+          perl -0pi -e 's#</application>#<receiver android:name=".ui.screens.ZikrReminderReceiver" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter></receiver>\n</application>#' app/src/main/AndroidManifest.xml
       - run: test -f debug.keystore || keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug"
       - run: gradle :app:assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
