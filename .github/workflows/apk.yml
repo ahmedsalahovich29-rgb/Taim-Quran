@@ -62,8 +62,7 @@ jobs:
               s = s.replace(old, rep)
           open(p, 'w', encoding='utf-8').write(s)
           PY
-
-                - name: Add adhan
+      - name: Add adhan
         run: |
           mkdir -p app/src/main/res/raw
           for p in makkah:1 madinah:2 alafasy:15 egypt:20 aqsa:7; do
