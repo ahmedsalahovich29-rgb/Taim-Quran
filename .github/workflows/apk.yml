@@ -29,6 +29,43 @@ jobs:
           perl -0pi -e 's/(\n\s+item \{\n\s+Text\(if \(isAr\) "المفضلة)/\n            item { ZikrReminderCard() }$1/' $D/ui/screens/SettingsAndMoreScreens.kt
           sed -i '/audioPlayer = AudioPlayerManager(this)/a com.example.ui.screens.ZikrReminder.ensure(this)' $D/TaimQuranApp.kt
           perl -0pi -e 's#</application>#<receiver android:name=".ui.screens.ZikrReminderReceiver" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter></receiver>\n</application>#' app/src/main/AndroidManifest.xml
+      - name: Add voice
+        run: |
+          mkdir -p app/src/main/res/raw
+          cp zikr*.mp3 app/src/main/res/raw/
+          python3 - <<'PY'
+          p = 'app/src/main/java/com/example/ui/screens/ZikrReminder.kt'
+          s = open(p, encoding='utf-8').read()
+          new = '''val pkg = context.resources.getResourcePackageName(context.applicationInfo.icon)
+          fun soundOf(i: Int) = context.resources.getIdentifier("zikr${i + 1}", "raw", pkg)
+          val voiced = messages.indices.filter { soundOf(it) != 0 }
+          val pick = if (voiced.isEmpty()) index % messages.size else voiced[index % voiced.size]
+          val text = messages[pick]
+          var channel = CHANNEL
+          var voice: android.net.Uri? = null
+          if (soundOf(pick) != 0) {
+              voice = android.net.Uri.parse("android.resource://${context.packageName}/${soundOf(pick)}")
+              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                  channel = "zikr_voice_${pick + 1}_${soundOf(pick)}"
+                  val ch = NotificationChannel(channel, "ذكر بصوت ${pick + 1}", NotificationManager.IMPORTANCE_DEFAULT)
+                  ch.setSound(voice, android.media.AudioAttributes.Builder()
+                      .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION).build())
+                  nm.createNotificationChannel(ch)
+              }
+          }'''
+          for old, rep in [
+              ('val text = messages[index % messages.size]', new),
+              ('(index + 1) % messages.size', '(index + 1) % 840'),
+              ('NotificationCompat.Builder(context, CHANNEL)', 'NotificationCompat.Builder(context, channel).setSound(voice ?: android.provider.Settings.System.DEFAULT_NOTIFICATION_URI)'),
+          ]:
+              assert old in s, old
+              s = s.replace(old, rep)
+          open(p, 'w', encoding='utf-8').write(s)
+          PY
+      - uses: actions/cache@v4
+        with:
+          path: debug.keystore
+          key: taim-debug-key
       - run: test -f debug.keystore || keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug"
       - run: gradle :app:assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
