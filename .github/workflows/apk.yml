@@ -62,7 +62,49 @@ jobs:
               s = s.replace(old, rep)
           open(p, 'w', encoding='utf-8').write(s)
           PY
-  
+
+                - name: Add adhan
+        run: |
+          mkdir -p app/src/main/res/raw
+          for p in makkah:1 madinah:2 alafasy:15 egypt:20 aqsa:7; do
+            curl -fL -A Mozilla -o app/src/main/res/raw/adhan_${p%:*}.mp3 https://www.islamcan.com/audio/adhan/azan${p#*:}.mp3
+          done
+          python3 - <<'PY'
+          p = 'app/src/main/java/com/example/data/util/NotificationHelper.kt'
+          s = open(p, encoding='utf-8').read()
+          func = '''fun voiceChannel(context: Context, nm: NotificationManager): String {
+              val app = context.applicationContext as com.example.TaimQuranApp
+              val id = kotlinx.coroutines.runBlocking { app.repository.preferences.state.first().selectedMuezzinId }
+              val res = when (id) {
+                  "madinah" -> R.raw.adhan_madinah
+                  "alafasy" -> R.raw.adhan_alafasy
+                  "egypt" -> R.raw.adhan_egypt
+                  "aqsa" -> R.raw.adhan_aqsa
+                  else -> R.raw.adhan_makkah
+              }
+              val channelId = "taim_adhan_voice_$id"
+              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                  val ch = NotificationChannel(channelId, "الأذان ($id)", NotificationManager.IMPORTANCE_HIGH)
+                  ch.enableVibration(true)
+                  ch.setSound(
+                      android.net.Uri.parse("android.resource://${context.packageName}/$res"),
+                      AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()
+                  )
+                  nm.createNotificationChannel(ch)
+              }
+              return channelId
+          }
+
+          fun showAdhanNotification('''
+          for old, new in [
+              ('import android.Manifest\n', 'import android.Manifest\nimport kotlinx.coroutines.flow.first\n'),
+              ('fun showAdhanNotification(', func),
+              ('CHANNEL_REMINDERS else CHANNEL_ADHAN', 'CHANNEL_REMINDERS else voiceChannel(context, nm)'),
+          ]:
+              assert old in s, old
+              s = s.replace(old, new, 1)
+          open(p, 'w', encoding='utf-8').write(s)
+          PY
       - run: test -f debug.keystore || keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug"
       - run: gradle :app:assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
