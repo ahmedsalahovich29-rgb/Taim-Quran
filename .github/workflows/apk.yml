@@ -104,6 +104,102 @@ jobs:
               s = s.replace(old, new, 1)
           open(p, 'w', encoding='utf-8').write(s)
           PY
+      - name: Add video
+        run: |
+          mkdir -p app/src/main/res/raw
+          cp adhan_video.mp4 app/src/main/res/raw/
+          cat > app/src/main/java/com/example/AdhanVideoActivity.kt <<'KT'
+          package com.example
+
+          import android.app.Activity
+          import android.app.NotificationManager
+          import android.media.AudioManager
+          import android.net.Uri
+          import android.os.Build
+          import android.os.Bundle
+          import android.os.Handler
+          import android.os.Looper
+          import android.view.Gravity
+          import android.view.WindowManager
+          import android.widget.Button
+          import android.widget.FrameLayout
+          import android.widget.VideoView
+
+          class AdhanVideoActivity : Activity() {
+              private val handler = Handler(Looper.getMainLooper())
+              private var video: VideoView? = null
+
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  window.addFlags(
+                      WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+                          WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON or
+                          WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                  )
+                  val root = FrameLayout(this)
+                  root.setBackgroundColor(android.graphics.Color.BLACK)
+                  val v = VideoView(this)
+                  video = v
+                  if (Build.VERSION.SDK_INT >= 26) v.setAudioFocusRequest(AudioManager.AUDIOFOCUS_NONE)
+                  v.setVideoURI(Uri.parse("android.resource://$packageName/${R.raw.adhan_video}"))
+                  v.setOnPreparedListener { player ->
+                      player.setVolume(0f, 0f)
+                      player.isLooping = true
+                      v.post {
+                          val scale = maxOf(root.width.toFloat() / v.width, root.height.toFloat() / v.height)
+                          v.scaleX = scale
+                          v.scaleY = scale
+                      }
+                  }
+                  root.addView(v, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
+                  val stop = Button(this)
+                  stop.text = "إيقاف الأذان"
+                  stop.setOnClickListener {
+                      (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).cancel(intent.getIntExtra("id", 0))
+                      finish()
+                  }
+                  val params = FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
+                  params.bottomMargin = 150
+                  root.addView(stop, params)
+                  setContentView(root)
+                  handler.postDelayed({ finish() }, 240_000L)
+              }
+
+              override fun onResume() {
+                  super.onResume()
+                  video?.start()
+              }
+
+              override fun onDestroy() {
+                  handler.removeCallbacksAndMessages(null)
+                  super.onDestroy()
+              }
+          }
+          KT
+          python3 - <<'PY'
+          def edit(p, old, new):
+              s = open(p, encoding='utf-8').read()
+              assert old in s, old
+              open(p, 'w', encoding='utf-8').write(s.replace(old, new, 1))
+          h = 'app/src/main/java/com/example/data/util/NotificationHelper.kt'
+          line = 'nm.notify(prayerKey.hashCode() + if (isPreReminder) 500 else 100, builder.build())'
+          full = '''if (!isPreReminder && mode != "notify") {
+                      val screen = PendingIntent.getActivity(
+                          context, 8800,
+                          Intent(context, com.example.AdhanVideoActivity::class.java)
+                              .putExtra("id", prayerKey.hashCode() + 100),
+                          PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                      )
+                      builder.setContentIntent(screen)
+                          .setCategory(NotificationCompat.CATEGORY_ALARM)
+                          .setFullScreenIntent(screen, true)
+                  }
+                  '''
+          edit(h, line, full + line)
+          m = 'app/src/main/AndroidManifest.xml'
+          edit(m, '<application', '<uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />\n    <application')
+          edit(m, '</application>', '<activity android:name=".AdhanVideoActivity" android:exported="false" android:showWhenLocked="true" android:turnScreenOn="true" android:excludeFromRecents="true" android:taskAffinity="" android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />\n</application>')
+          PY
       - run: test -f debug.keystore || keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug"
       - run: gradle :app:assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
