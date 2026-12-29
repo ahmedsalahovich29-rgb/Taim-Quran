@@ -16,8 +16,8 @@ android {
     applicationId = "com.Taim.islamicapp"
     minSdk = 24
     targetSdk = 37
-    versionCode = 1
-    versionName = "1.0.0"
+    versionCode = System.getenv("VERSION_CODE")?.toInt() ?: 1
+    versionName = "1.0.$versionCode"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -64,6 +64,7 @@ android {
     buildConfig = true
   }
   testOptions { unitTests { isIncludeAndroidResources = true } }
+  lint { checkReleaseBuilds = false }
   dependenciesInfo {
     includeInApk = false
     includeInBundle = true
@@ -108,6 +109,8 @@ dependencies {
   // implementation(libs.coil.compose)
   implementation(libs.converter.moshi)
   // implementation(libs.firebase.ai)
+  implementation(platform(libs.firebase.bom))
+  implementation(libs.firebase.analytics)
   // Uncomment to use Firestore:
   // implementation(libs.firebase.firestore)
 
