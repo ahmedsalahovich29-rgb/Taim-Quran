@@ -55,6 +55,7 @@ fun MoreHubScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            item { UpdateCard(isAr) }
             item {
                 val items = listOf(
                     Triple(if (isAr) "مواقيت الصلاة" else "Prayers", Icons.Default.AccessTime, "prayer_times") to EmeraldCyan,
