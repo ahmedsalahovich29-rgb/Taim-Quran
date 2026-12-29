@@ -1,5 +1,10 @@
 name: Build APK
-on: [push, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -231,9 +236,19 @@ jobs:
               s = s.replace(old, new, 1)
           open(p, 'w', encoding='utf-8').write(s)
           PY
-      - run: test -f debug.keystore || keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug"
-      - run: gradle :app:assembleDebug --stacktrace
-      - uses: actions/upload-artifact@v4
-        with:
-          name: TaimQuran-apk
-          path: app/build/outputs/apk/debug/*.apk
+      - name: Build signed APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          test -n "$KEYSTORE_BASE64" || { echo "::error::Add the KEYSTORE_BASE64 and KEYSTORE_PASSWORD secrets"; exit 1; }
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          KEYSTORE_PATH="$RUNNER_TEMP/upload.jks" gradle :app:assembleRelease --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk TaimQuran.apk
+      - name: Publish release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v${{ github.run_number }}" TaimQuran.apk --title "Taim Quran 1.0.${{ github.run_number }}" --notes "تحديث جديد" --latest
